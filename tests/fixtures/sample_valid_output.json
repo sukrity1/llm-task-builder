@@ -1,0 +1,7 @@
+{
+  "setup_script": "#!/usr/bin/env bash\necho setup\n",
+  "solution_script": "#!/usr/bin/env bash\necho solve\n",
+  "grader_script": "print('grade')\n",
+  "task_yaml": "name: sample-task\ndescription: sample task for validation fixture\nnotes: include edge case handling and failure-path validation\n",
+  "dockerfile": "FROM python:3.11-slim\nRUN echo ok\n"
+}

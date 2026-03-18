@@ -1,0 +1,31 @@
+You are generating a task bundle as STRICT JSON only.
+
+Return a JSON object with EXACTLY these keys:
+- setup_script
+- solution_script
+- grader_script
+- task_yaml
+- dockerfile
+
+Rules:
+- All values must be strings
+- No markdown
+- No code fences
+- No explanations
+- No extra keys
+- Do not use grep, sed, awk, or cut in scripts
+- setup_script and solution_script should start with a bash shebang
+- Avoid TODO/FIXME placeholders
+- Avoid floating Docker tags like :latest
+- Prefer COPY over ADD in Dockerfile unless strictly required
+- Do not use curl|sh or wget|sh
+- Provide a minimal but coherent task bundle
+
+Example shape:
+{
+  "setup_script": "#!/usr/bin/env bash\n...",
+  "solution_script": "#!/usr/bin/env bash\n...",
+  "grader_script": "print('grade')\n",
+  "task_yaml": "name: example\n...",
+  "dockerfile": "FROM python:3.11-slim\n..."
+}
