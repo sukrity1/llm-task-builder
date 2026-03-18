@@ -1,39 +1,42 @@
-from llm_task_builder.models import Task
+from __future__ import annotations
 
-FORBIDDEN_TOOLS = ["grep", "sed", "awk", "cut"]
+import re
+
+from ..models import Task
+
+FORBIDDEN_TOOLS = ["grep", "awk", "sed", "find", "xargs"]
+REQUIRED_SHELL_PREFIX = "#!/usr/bin/env bash"
 
 
-def _strip_forbidden(text: str) -> str:
-    lines = text.splitlines()
-    filtered = []
+def _ensure_bash_shebang(script: str) -> str:
+    script = script.strip()
+    if not script:
+        return REQUIRED_SHELL_PREFIX
+    if not script.startswith(REQUIRED_SHELL_PREFIX):
+        return REQUIRED_SHELL_PREFIX + "\n" + script
+    return script
+
+
+def _remove_forbidden_lines(script: str) -> str:
+    lines = script.splitlines()
+    kept: list[str] = []
+
     for line in lines:
-        if any(tool in line for tool in FORBIDDEN_TOOLS):
+        if any(re.search(rf"\b{re.escape(tool)}\b", line) for tool in FORBIDDEN_TOOLS):
             continue
-        filtered.append(line)
-    return "\n".join(filtered).strip() + ("\n" if text.endswith("\n") else "")
+        kept.append(line)
 
-
-def _ensure_shebang(text: str) -> str:
-    stripped = text.lstrip()
-    if not stripped:
-        return text
-    if stripped.startswith("#!/"):
-        return text
-    return "#!/usr/bin/env bash\n" + text
-
-
-def _replace_placeholders(text: str) -> str:
-    return (
-        text.replace("TODO", "Implemented")
-        .replace("FIXME", "Fixed")
-        .replace("your_api_key_here", "REDACTED_PLACEHOLDER")
-    )
+    return "\n".join(kept).strip()
 
 
 def auto_fix(task: Task) -> Task:
-    task.setup_script = _replace_placeholders(_ensure_shebang(_strip_forbidden(task.setup_script)))
-    task.solution_script = _replace_placeholders(_ensure_shebang(_strip_forbidden(task.solution_script)))
-    task.grader_script = _replace_placeholders(_strip_forbidden(task.grader_script))
-    task.task_yaml = _replace_placeholders(task.task_yaml)
-    task.dockerfile = _replace_placeholders(task.dockerfile)
-    return task
+    setup_clean = _remove_forbidden_lines(task.setup_script)
+    solution_clean = _remove_forbidden_lines(task.solution_script)
+
+    return Task(
+        setup_script=_ensure_bash_shebang(setup_clean),
+        solution_script=_ensure_bash_shebang(solution_clean),
+        grader_script=task.grader_script.strip(),
+        task_yaml=task.task_yaml.strip(),
+        dockerfile=task.dockerfile.strip(),
+    )

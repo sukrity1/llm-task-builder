@@ -18,10 +18,36 @@ archiving outputs with optional RAG memory.
 - CI-ready test suite
 
 ## Quick start
+
 ```bash
+# Create and activate a virtual environment
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .[dev]
+
+# Install package + dev dependencies
+python -m pip install -e '.[dev]'
+
+# Confirm CLI is installed
+which llm-task-builder
+
+# Configure environment
 cp .env.example .env
-# set OPENROUTER_API_KEY in .env
+# then set OPENROUTER_API_KEY in .env
+
+# Validate the sample fixture without writing files
 llm-task-builder --validate-only --from-json tests/fixtures/sample_valid_output.json
+
+# Run tests
+python -m pytest -q
+
+# Generate a real output bundle (writes files)
+# Expected files:
+#   setup.sh
+#   solution.sh
+#   grader.py
+#   task.yaml
+#   Dockerfile
+llm-task-builder --from-json tests/fixtures/sample_valid_output.json --no-rag --output-dir ./artifacts/run1
+
+# Inspect generated files
+ls -la ./artifacts/run1
